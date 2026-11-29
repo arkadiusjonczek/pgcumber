@@ -43,18 +43,18 @@ Or just download the binary from the [releases](https://github.com/arkadiusjoncz
 
 ### Homebrew
 
-You can either
-- install the homebrew cask (binary) or
-- install the homebrew formula, which builds the binary from the source code
+You can install the homebrew formula, which builds the binary from the source code.
 
 First add one tap to homebrew:
 
 ```shell
-# homebrew cask
-brew tap pgcumber/cask
-
-# homebrew formula
 brew tap pgcumber/formula
+```
+
+Then you have to trust the homebrew tap:
+
+```shell
+brew trust pgcumber/formula
 ```
 
 Then you can install the command:
@@ -85,7 +85,7 @@ pgcumber features/
 > xattr -d com.apple.quarantine pgcumber
 > ```
 >
-> This will be done automatically if you install the `pgcumber` binary with homebrew.
+> This is not necessary if you install `pgcumber` with homebrew which build it from the source.
 
 ## Docker
 
