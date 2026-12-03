@@ -11,7 +11,100 @@ permissions:
   security-events: write
 
 jobs:
-  goreleaser:
+  build:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: 'go.mod'
+          cache: true
+
+      - name: Run GoReleaser
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          distribution: goreleaser
+          version: latest
+          args: release --clean --skip=publish,ko,homebrew
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-files
+          path: dist/
+          retention-days: 1
+
+  github-release:
+    needs: build
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+    environment:
+      name: github-release
+      url: https://github.com/{{ github.repository }}/releases/tag/${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-files
+          path: dist/
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            dist/*.tar.gz \
+            dist/*.zip \
+            dist/*checksums.txt \
+            --title "${{ github.ref_name }}" \
+            --notes-file dist/CHANGELOG.md
+
+  homebrew-formula:
+    needs: github-release
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+    environment:
+      name: homebrew-formula
+      url: https://github.com/pgcumber/homebrew-formula/tree/${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update Homebrew Formula
+        uses: wyattjoh/homebrew-bump-revision@v1
+        with:
+          tap: pgcumber/homebrew-formula
+          formula: pgcumber
+          github-token: ${{ secrets.HOMEBREW_FORMULA_TAP_GITHUB_TOKEN }}
+
+      - name: Create Tag in Formula Repository
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_FORMULA_TAP_GITHUB_TOKEN }}
+        run: |
+          SHA=$(gh api repos/pgcumber/homebrew-formula/git/ref/heads/main --jq '.object.sha')
+          gh api repos/pgcumber/homebrew-formula/git/refs \
+            -f ref="refs/tags/${{ github.ref_name }}" \
+            -f sha="$SHA"
+
+  docker-hub:
+    needs: build
+    permissions:
+      contents: read
+      security-events: write
+    environment:
+      name: docker-hub
+      url: https://docker.com
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -35,35 +128,15 @@ jobs:
             echo "IMAGE_TAG_SUFFIX=-patch-$(date +'%Y%m%d')" >> "$GITHUB_ENV"
           fi
 
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version: 'stable'
-          cache: true
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
           version: latest
-          args: release --clean
+          args: release --clean --skip=publish,ko,homebrew
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ONLY_KO: true
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          HOMEBREW_CASK_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_CASK_TAP_GITHUB_TOKEN }}
-
-      - name: Update Homebrew Formula
-        uses: wyattjoh/homebrew-bump-revision@v1
-        with:
-          tap: pgcumber/homebrew-formula
-          formula: pgcumber
-          github-token: ${{ secrets.HOMEBREW_FORMULA_TAP_GITHUB_TOKEN }}
 
       - name: Run Trivy Vulnerability Scanner
         uses: aquasecurity/trivy-action@v0.36.0

@@ -58,25 +58,6 @@ archives:
       - goos: windows
         formats: [zip]
 
-homebrew_casks:
-  - name: pgcumber
-    homepage: "https://github.com/arkadiusjonczek/pgcumber"
-    description: "Use Gherkin to write plain-text, human-readable test cases for your PostgreSQL data."
-    repository:
-      owner: pgcumber
-      name: homebrew-cask
-      token: "{{ .Env.HOMEBREW_CASK_TAP_GITHUB_TOKEN }}"
-    caveats: |
-      If macOS has a problem starting it,
-      then remove the attached quarantine from the binary file:
-      xattr -dr com.apple.quarantine #{caskroom_path}/{{ .Version }}/pgcumber
-    hooks:
-      post:
-        install_steps: |
-          on_macos do
-            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/pgcumber"]
-          end
-
 changelog:
   sort: asc
   filters:
