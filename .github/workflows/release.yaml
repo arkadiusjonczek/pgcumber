@@ -6,10 +6,6 @@ on:
       - '[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
 
-permissions:
-  contents: write
-  security-events: write
-
 jobs:
   build:
     permissions:
@@ -32,7 +28,7 @@ jobs:
         with:
           distribution: goreleaser
           version: latest
-          args: release --clean --skip=publish,ko,homebrew
+          args: release --clean --skip=publish,ko
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -72,7 +68,7 @@ jobs:
             --notes-file dist/CHANGELOG.md
 
   homebrew-formula:
-    needs: github-release
+    needs: build
     if: github.event_name == 'push'
     permissions:
       contents: read
@@ -104,7 +100,7 @@ jobs:
       security-events: write
     environment:
       name: docker-hub
-      url: https://docker.com
+      url: https://hub.docker.com/layers/${{ github.repository }}/${{ github.ref_name }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -133,9 +129,8 @@ jobs:
         with:
           distribution: goreleaser
           version: latest
-          args: release --clean --skip=publish,ko,homebrew
+          args: release --clean -f .goreleaser.ko.yaml
         env:
-          ONLY_KO: true
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
 
       - name: Run Trivy Vulnerability Scanner
