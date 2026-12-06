@@ -1,3 +1,3 @@
 #!/bin/bash
 
-goreleaser release --snapshot --clean --skip=publish,ko,homebrew
+goreleaser release --snapshot --clean --skip=publish
