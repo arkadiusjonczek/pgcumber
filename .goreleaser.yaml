@@ -27,22 +27,6 @@ builds:
       - -X main.commit={{.Commit}}
       - -X main.date={{.Date}}
 
-kos:
-  - id: pgcumber-image
-    build: pgcumber-build
-    bare: true
-    sbom: none
-    working_dir: "."
-    main: ./cmd/pgcumber
-    repositories:
-     -  arkadiusjonczek/pgcumber
-    tags:
-      - latest
-      - "{{ .Tag }}{{ if index .Env \"IMAGE_TAG_SUFFIX\" }}{{ .Env.IMAGE_TAG_SUFFIX }}{{ end }}"
-    platforms:
-      - linux/amd64
-      - linux/arm64
-
 archives:
   - formats: [tar.gz]
     # this name template makes the OS and Arch compatible with the results of `uname`.
@@ -57,25 +41,6 @@ archives:
     format_overrides:
       - goos: windows
         formats: [zip]
-
-homebrew_casks:
-  - name: pgcumber
-    homepage: "https://github.com/arkadiusjonczek/pgcumber"
-    description: "Use Gherkin to write plain-text, human-readable test cases for your PostgreSQL data."
-    repository:
-      owner: pgcumber
-      name: homebrew-cask
-      token: "{{ .Env.HOMEBREW_CASK_TAP_GITHUB_TOKEN }}"
-    caveats: |
-      If macOS has a problem starting it,
-      then remove the attached quarantine from the binary file:
-      xattr -dr com.apple.quarantine #{caskroom_path}/{{ .Version }}/pgcumber
-    hooks:
-      post:
-        install_steps: |
-          on_macos do
-            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/pgcumber"]
-          end
 
 changelog:
   sort: asc
