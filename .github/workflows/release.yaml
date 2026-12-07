@@ -30,7 +30,6 @@ jobs:
           version: latest
           args: release --clean --skip=publish,ko
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
 
       - name: Upload dist artifact
