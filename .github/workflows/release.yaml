@@ -17,6 +17,13 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Checkout latest tag if dispatched from a branch
+        if: github.event_name == 'workflow_dispatch' && github.ref_type != 'tag'
+        run: |
+          LATEST_TAG=$(git describe --tags "$(git rev-list --tags --max-count=1)")
+          echo "Dispatched from branch (${{ github.ref_name }}). Checking out latest tag: $LATEST_TAG"
+          git checkout "$LATEST_TAG"
+
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
