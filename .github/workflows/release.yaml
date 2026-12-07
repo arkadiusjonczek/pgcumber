@@ -31,7 +31,7 @@ jobs:
           args: release --clean --skip=publish,ko
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
 
       - name: Upload dist artifact
         uses: actions/upload-artifact@v7
@@ -131,7 +131,7 @@ jobs:
           version: latest
           args: release --clean -f .goreleaser.ko.yaml
         env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
 
       - name: Run Trivy Vulnerability Scanner
         uses: aquasecurity/trivy-action@v0.36.0
