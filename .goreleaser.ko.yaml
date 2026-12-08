@@ -14,7 +14,6 @@ checksum:
 
 kos:
   - id: pgcumber-image
-    build: pgcumber-build
     bare: true
     sbom: none
     working_dir: "."
