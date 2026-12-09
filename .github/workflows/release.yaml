@@ -79,7 +79,7 @@ jobs:
       contents: write
     environment:
       name: github-release
-      url: https://github.com/{{ github.repository }}/releases/tag/${{ github.ref_name }}
+      url: https://github.com/{{ github.repository }}/releases/tag/${{ needs.prepare.outputs.tag }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
