@@ -163,7 +163,7 @@ jobs:
         with:
           distribution: goreleaser
           version: latest
-          args: release --clean
+          args: release --clean --skip=publish
         env:
           SKIP_BUILD: true
           DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
