@@ -11,20 +11,20 @@ const (
 	GodogPrettyLineDebugRegex = `[ \t]*#[^\r\n]*`
 )
 
-func NewCleanPrettyWriter() *cleanPrettyWriter {
-	return &cleanPrettyWriter{
+func NewCleanPrettyWriter() *CleanPrettyWriter {
+	return &CleanPrettyWriter{
 		regex: regexp.MustCompile(GodogPrettyLineDebugRegex),
 		out:   os.Stdout,
 	}
 }
 
-type cleanPrettyWriter struct {
+type CleanPrettyWriter struct {
 	regex *regexp.Regexp
 	out   io.Writer
 	buf   bytes.Buffer
 }
 
-func (w *cleanPrettyWriter) Write(p []byte) (int, error) {
+func (w *CleanPrettyWriter) Write(p []byte) (int, error) {
 	w.buf.Write(p)
 
 	for {
