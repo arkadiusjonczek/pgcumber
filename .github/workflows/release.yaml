@@ -44,6 +44,8 @@ jobs:
 
   build:
     needs: prepare
+    outputs:
+      tag: ${{ needs.prepare.outputs.tag }}
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -80,13 +82,13 @@ jobs:
       contents: write
     environment:
       name: github-release
-      url: https://github.com/{{ github.repository }}/releases/tag/${{ needs.prepare.outputs.tag }}
+      url: https://github.com/{{ github.repository }}/releases/tag/${{ needs.build.outputs.tag }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+          ref: refs/tags/${{ needs.build.outputs.tag }}
       
       - name: Download dist artifact
         uses: actions/download-artifact@v4
@@ -98,11 +100,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${{ needs.prepare.outputs.tag }}" \
+          gh release create "${{ needs.build.outputs.tag }}" \
             dist/*.tar.gz \
             dist/*.zip \
             dist/*checksums.txt \
-            --title "${{ needs.prepare.outputs.tag }}" \
+            --title "${{ needs.build.outputs.tag }}" \
             --notes-file dist/CHANGELOG.md
 
   homebrew-formula:
@@ -112,7 +114,7 @@ jobs:
       contents: read
     environment:
       name: homebrew-formula
-      url: https://github.com/pgcumber/homebrew-formula/tree/${{ needs.prepare.outputs.tag }}
+      url: https://github.com/pgcumber/homebrew-formula/tree/${{ needs.build.outputs.tag }}
     runs-on: ubuntu-latest
     steps:
       - name: Update Homebrew Formula
@@ -128,7 +130,7 @@ jobs:
         run: |
           SHA=$(gh api repos/pgcumber/homebrew-formula/git/ref/heads/main --jq '.object.sha')
           gh api repos/pgcumber/homebrew-formula/git/refs \
-            -f ref="refs/tags/${{ needs.prepare.outputs.tag }}" \
+            -f ref="refs/tags/${{ needs.build.outputs.tag }}" \
             -f sha="$SHA"
 
   docker-hub:
@@ -138,13 +140,13 @@ jobs:
       security-events: write
     environment:
       name: docker-hub
-      url: https://hub.docker.com/layers/${{ github.repository }}/${{ needs.prepare.outputs.tag }}
+      url: https://hub.docker.com/layers/${{ github.repository }}/${{ needs.build.outputs.tag }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+          ref: refs/tags/${{ needs.build.outputs.tag }}
 
       - name: Set Image Tag Suffix
         run: |
@@ -169,7 +171,7 @@ jobs:
       - name: Run Trivy Vulnerability Scanner
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: '${{ github.repository }}:${{ needs.prepare.outputs.tag }}${{ env.IMAGE_TAG_SUFFIX }}'
+          image-ref: '${{ github.repository }}:${{ needs.build.outputs.tag }}${{ env.IMAGE_TAG_SUFFIX }}'
           format: 'sarif'
           output: 'trivy-results.sarif'
           severity: 'CRITICAL'
