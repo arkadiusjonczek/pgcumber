@@ -12,14 +12,14 @@ jobs:
     outputs:
       tag: ${{ steps.resolve.outputs.tag }}
     steps:
-      - name: Checkout (nur bei workflow_dispatch)
+      - name: Checkout (only workflow_dispatch)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Tag bestimmen
+      - name: Resolve git tag
         id: resolve
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -31,12 +31,12 @@ jobs:
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             TAG="$(git describe --tags --abbrev=0)"
           else
-            echo "Kein Tag-Kontext." >&2
+            echo "No git tag found." >&2
             exit 1
           fi
 
           if [ -z "$TAG" ]; then
-            echo "Keinen Tag gefunden." >&2
+            echo "No git tag found." >&2
             exit 1
           fi
 
