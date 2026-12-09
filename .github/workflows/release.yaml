@@ -163,7 +163,7 @@ jobs:
         with:
           distribution: goreleaser
           version: latest
-          args: release --clean --skip=checksum
+          args: release --clean
         env:
           SKIP_BUILD: true
           DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
