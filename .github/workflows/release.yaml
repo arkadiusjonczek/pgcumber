@@ -43,6 +43,7 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   build:
+    needs: prepare
     permissions:
       contents: read
     runs-on: ubuntu-latest
