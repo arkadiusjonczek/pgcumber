@@ -7,6 +7,41 @@ on:
   workflow_dispatch:
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - name: Checkout (nur bei workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Tag bestimmen
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            TAG="$REF_NAME"
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$(git describe --tags --abbrev=0)"
+          else
+            echo "Kein Tag-Kontext." >&2
+            exit 1
+          fi
+
+          if [ -z "$TAG" ]; then
+            echo "Keinen Tag gefunden." >&2
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
   build:
     permissions:
       contents: read
@@ -15,14 +50,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-
-      - name: Checkout latest tag if dispatched from a branch
-        if: github.event_name == 'workflow_dispatch' && github.ref_type != 'tag'
-        run: |
-          LATEST_TAG=$(git describe --tags "$(git rev-list --tags --max-count=1)")
-          echo "Dispatched from branch (${{ github.ref_name }}). Checking out latest tag: $LATEST_TAG"
-          git checkout "$LATEST_TAG"
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -57,7 +85,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
       
       - name: Download dist artifact
         uses: actions/download-artifact@v4
@@ -69,11 +97,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${{ github.ref_name }}" \
+          gh release create "${{ needs.prepare.outputs.tag }}" \
             dist/*.tar.gz \
             dist/*.zip \
             dist/*checksums.txt \
-            --title "${{ github.ref_name }}" \
+            --title "${{ needs.prepare.outputs.tag }}" \
             --notes-file dist/CHANGELOG.md
 
   homebrew-formula:
@@ -83,7 +111,7 @@ jobs:
       contents: read
     environment:
       name: homebrew-formula
-      url: https://github.com/pgcumber/homebrew-formula/tree/${{ github.ref_name }}
+      url: https://github.com/pgcumber/homebrew-formula/tree/${{ needs.prepare.outputs.tag }}
     runs-on: ubuntu-latest
     steps:
       - name: Update Homebrew Formula
@@ -99,7 +127,7 @@ jobs:
         run: |
           SHA=$(gh api repos/pgcumber/homebrew-formula/git/ref/heads/main --jq '.object.sha')
           gh api repos/pgcumber/homebrew-formula/git/refs \
-            -f ref="refs/tags/${{ github.ref_name }}" \
+            -f ref="refs/tags/${{ needs.prepare.outputs.tag }}" \
             -f sha="$SHA"
 
   docker-hub:
@@ -109,19 +137,13 @@ jobs:
       security-events: write
     environment:
       name: docker-hub
-      url: https://hub.docker.com/layers/${{ github.repository }}/${{ github.ref_name }}
+      url: https://hub.docker.com/layers/${{ github.repository }}/${{ needs.prepare.outputs.tag }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-
-      - name: Checkout latest tag
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          latest_tag="$(git describe --tags --abbrev=0)"
-          git checkout "$latest_tag"
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
 
       - name: Set Image Tag Suffix
         run: |
@@ -138,14 +160,15 @@ jobs:
         with:
           distribution: goreleaser
           version: latest
-          args: release --clean -f .goreleaser.ko.yaml
+          args: release --clean --skip=checksum
         env:
+          SKIP_BUILD: true
           DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
 
       - name: Run Trivy Vulnerability Scanner
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: '${{ github.repository }}:${{ github.ref_name }}'
+          image-ref: '${{ github.repository }}:${{ needs.prepare.outputs.tag }}${{ env.IMAGE_TAG_SUFFIX }}'
           format: 'sarif'
           output: 'trivy-results.sarif'
           severity: 'CRITICAL'

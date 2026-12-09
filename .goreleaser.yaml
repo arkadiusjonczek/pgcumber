@@ -9,6 +9,7 @@ before:
 
 builds:
   - id: pgcumber-build
+    skip: '{{ eq (index .Env "SKIP_BUILD") "true" }}'
     binary: pgcumber
     main: ./cmd/pgcumber
     env:
@@ -27,6 +28,22 @@ builds:
       - -X main.commit={{.Commit}}
       - -X main.date={{.Date}}
 
+kos:
+  - id: pgcumber-image
+    build: pgcumber-build
+    bare: true
+    sbom: none
+    working_dir: "."
+    main: ./cmd/pgcumber
+    repositories:
+      -  arkadiusjonczek/pgcumber
+    tags:
+      - latest
+      - "{{ .Tag }}{{ if index .Env \"IMAGE_TAG_SUFFIX\" }}{{ .Env.IMAGE_TAG_SUFFIX }}{{ end }}"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+
 archives:
   - formats: [tar.gz]
     # this name template makes the OS and Arch compatible with the results of `uname`.
@@ -43,6 +60,7 @@ archives:
         formats: [zip]
 
 changelog:
+  disable: '{{ eq (index .Env "SKIP_BUILD") "true" }}'
   sort: asc
   filters:
     exclude:
@@ -51,6 +69,7 @@ changelog:
       - "^tests:"
 
 release:
+  disable: '{{ eq (index .Env "SKIP_BUILD") "true" }}'
   footer: >-
 
     ---
