@@ -1,6 +1,6 @@
 # pgcumber
 
-[![Release Pipeline Status](https://img.shields.io/github/actions/workflow/status/arkadiusjonczek/pgcumber/release.yaml?style=flat-square "Release Pipeline Status")](https://github.com/arkadiusjonczek/pgcumber/actions/workflows/release.yaml)
+[![Release Pipeline Status](https://img.shields.io/github/actions/workflow/status/arkadiusjonczek/pgcumber/release.yaml?style=flat-square&event=push "Release Pipeline Status")](https://github.com/arkadiusjonczek/pgcumber/actions/workflows/release.yaml)
 [![Release Version](https://img.shields.io/github/v/release/arkadiusjonczek/pgcumber.svg?style=flat-square&color=blue "Release Version")](https://github.com/arkadiusjonczek/pgcumber/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square&color=blue "License")](https://github.com/arkadiusjonczek/pgcumber/blob/main/LICENSE)
 [![Commit Activity](https://img.shields.io/github/commit-activity/m/arkadiusjonczek/pgcumber.svg?style=flat-square&color=blue "Commit Activity")](https://github.com/arkadiusjonczek/pgcumber/commits/main/)
